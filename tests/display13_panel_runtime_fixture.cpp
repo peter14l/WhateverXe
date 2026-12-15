@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <map>
 #include "kern_display13_firmware.hpp"
+struct IORegistryEntry {static IORegistryEntry* getRegistryRoot(){static IORegistryEntry o;return &o;}void setProperty(const char*,bool){}void setProperty(const char*,const void*,size_t){}};
 struct IOMemoryMap {
  std::vector<uint32_t> memory=std::vector<uint32_t>(0x400000);
  uintptr_t getVirtualAddress(){return reinterpret_cast<uintptr_t>(memory.data());}
