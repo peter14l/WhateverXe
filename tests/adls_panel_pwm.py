@@ -29,7 +29,7 @@ code=r'''
 #include <sys/mman.h>
 #define FunctionCast(f,p) reinterpret_cast<decltype(&f)>(p)
 constexpr uint32_t kIOReturnNotReady=0xe00002d8;
-struct IORegistryEntry {static IORegistryEntry* getRegistryRoot(){static IORegistryEntry o;return &o;}void setProperty(const char*,bool){}};
+struct IORegistryEntry {static IORegistryEntry* getRegistryRoot(){static IORegistryEntry o;return &o;}void setProperty(const char*,bool){}void setProperty(const char*,const void*,size_t){}};
 struct KernelPatcher {
  enum class Error{NoError,Failed};bool fail=false;unsigned routes=0,blocks=0;uintptr_t delta=0;
  struct RouteRequest {template<class T> RouteRequest(const char*,T,uintptr_t&) {}};

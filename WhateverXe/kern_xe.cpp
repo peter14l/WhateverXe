@@ -15529,16 +15529,24 @@ bool XE::adlsPanelPWMTarget(void *controller,void *&access,void *&power) {
 }
 bool XE::adlsCapturePanelPWM(void *controller) {
  auto s=callbackXE;void *access,*power;
- if(!adlsPanelPWMTarget(controller,access,power))return false;
+ const bool targetOk=adlsPanelPWMTarget(controller,access,power);
+ if(!targetOk) {
+  uint32_t diag[]={0,0,0,0,0,0,0,s->adlsDisplaySelected,s->adlsPanelPWMReady};
+  IORegistryEntry::getRegistryRoot()->setProperty("WEXADLSDebug",diag,sizeof(diag));
+  return false;
+ }
  if(s->adlsPanelPWM.valid())return true;
  auto &f=s->tglTCNativeFunctions;f.getPG(power,1);
  const auto read=[&](uint32_t reg){return FunctionCast(wrapTGLRegisterRead,s->orgTGLRegisterRead)(access,reg);};
  const auto wells=read(0x45404),fuse=read(0x42000);
+ uint32_t period=0,control=0,raw=0;
  if(wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x01000000)) {
-  const auto period=read(0xC8254),control=read(0xC8250);
+  period=read(0xC8254);control=read(0xC8250);raw=period?0:read(0xC2014);
   const auto &p=s->firmwarePorts.panel;
-  s->adlsPanelPWM=XELP::PanelPWM::select(period,control,period?0:read(0xC2014),p.pwmHz,p.activeLowPWM);
+  s->adlsPanelPWM=XELP::PanelPWM::select(period,control,raw,p.pwmHz,p.activeLowPWM);
  }
+ uint32_t diag[]={1,wells,fuse,period,control,raw,s->firmwarePorts.panel.pwmHz,s->adlsPanelPWM.valid(),s->adlsPanelPWM.period};
+ IORegistryEntry::getRegistryRoot()->setProperty("WEXADLSDebug",diag,sizeof(diag));
  f.putPG(power,1);return s->adlsPanelPWM.valid();
 }
 uint32_t XE::wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void *timing) {
@@ -15549,6 +15557,8 @@ uint32_t XE::wrapADLSLightUpEDP(void *controller,void *fb,void *path,const void 
   *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(controller)+0xE60)=s->adlsPanelPWM.period;
  }
  const auto result=FunctionCast(wrapADLSLightUpEDP,s->orgADLSLightUpEDP)(controller,fb,path,timing);
+ uint32_t lightDiag[]={result,s->adlsWiring.panel,s->adlsPanelPWM.period,s->adlsPanelPWM.polarity};
+ IORegistryEntry::getRegistryRoot()->setProperty("WEXADLSLightUp",lightDiag,sizeof(lightDiag));
  if(s->display13FramebufferRequested && !display13PanelHealthy())return kIOReturnNotReady;
  return result;
 }
