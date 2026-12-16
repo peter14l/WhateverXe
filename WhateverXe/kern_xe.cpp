@@ -15482,7 +15482,7 @@ void XE::tglApplyPanelTiming(void *controller,bool apply) {
   f.getPG(power,1);
   const auto read=[&](uint32_t reg){return FunctionCast(wrapTGLRegisterRead,s->orgTGLRegisterRead)(access,reg);};
   const auto wells=read(0x45404),fuse=read(0x42000);
-  if(wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x01000000)) {
+  if(wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x05000000)) {
    const auto on=read(0xC7208),off=read(0xC720C),control=read(0xC7204);
    if(on!=~0U && off!=~0U && control!=~0U) {
     s->tglPanelTimingBIOS[0]=on;s->tglPanelTimingBIOS[1]=off;s->tglPanelTimingBIOS[2]=control;
@@ -15540,7 +15540,7 @@ bool XE::adlsCapturePanelPWM(void *controller) {
  const auto read=[&](uint32_t reg){return FunctionCast(wrapTGLRegisterRead,s->orgTGLRegisterRead)(access,reg);};
  const auto wells=read(0x45404),fuse=read(0x42000);
  uint32_t period=0,control=0,raw=0;
- if(wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x01000000)) {
+ if(wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x05000000)) {
   period=read(0xC8254);control=read(0xC8250);raw=period?0:read(0xC2014);
   const auto &p=s->firmwarePorts.panel;
   s->adlsPanelPWM=XELP::PanelPWM::select(period,control,raw,p.pwmHz,p.activeLowPWM);
@@ -15573,7 +15573,7 @@ uint32_t XE::wrapADLSPanelBacklight(void *controller,uint32_t brightness) {
  auto &f=s->tglTCNativeFunctions;f.getPG(power,1);
  const auto wells=FunctionCast(wrapTGLRegisterRead,s->orgTGLRegisterRead)(access,0x45404);
  const auto fuse=FunctionCast(wrapTGLRegisterRead,s->orgTGLRegisterRead)(access,0x42000);
- const bool ready=wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x01000000);
+ const bool ready=wells!=~0U && fuse!=~0U && (wells&1) && (fuse&0x05000000);
  if(ready) {
   wrapTGLRegisterWrite(access,0xC8258,duty);
   *reinterpret_cast<uint32_t *>(static_cast<uint8_t *>(controller)+0xE58)=brightness;
